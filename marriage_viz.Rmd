@@ -1,0 +1,1249 @@
+---
+title: "Final Visualizations"
+output: html_document
+date: "2026-02-13"
+---
+
+```{r setup, include=FALSE}
+library(tidygraph)
+library(ggraph)
+library(igraph)
+library(graphlayouts)
+library(tidyverse)
+```
+
+## R Markdown
+
+```{r, loading files}
+edges <- read.csv("edges_undirected.csv")
+nodes <- read.csv("nodes_all.csv")
+
+edges2 <- read.csv("edges_w_households.csv")
+
+data <- read.csv("Marriage_DF_06_05_2025.csv")
+
+
+# Quick check
+head(edges)
+head(nodes)
+str(edges)
+str(nodes)
+```
+
+```{r}
+
+nodes$Label_all <- ifelse(!is.na(nodes$Label) & nodes$Label != "", 
+                          nodes$Label,
+                          ifelse(!is.na(nodes$Label2) & nodes$Label2 != "", 
+                                 nodes$Label2, 
+                                 NA))
+
+# Check it
+head(nodes[, c("Label", "Label2", "Label_all")])
+
+```
+
+```{r, visualizing network}
+# Build graph from edges, attach node attributes
+g <- graph_from_data_frame(edges, directed = FALSE, vertices = nodes)
+
+# Convert to tbl_graph and calculate degree
+tg <- as_tbl_graph(g) %>%
+  mutate(degree = centrality_degree())%>%
+  filter(degree > 0)
+
+# Plot
+ggraph(tg, layout = "stress") +
+  geom_edge_link(alpha = 0.3, color = "grey60") +
+  geom_node_point(aes(size = degree), color = "steelblue") +
+  geom_node_text(aes(label = Label_all), size = 2, repel = TRUE, max.overlaps = 20) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+```
+```{r,}
+tg <- as_tbl_graph(g) %>%
+  mutate(degree = centrality_degree()) %>%
+  filter(degree > 0) %>%
+  mutate(degree_bucket = cut(degree, 
+                              breaks = 5, 
+                              labels = c("Very Low", "Low", "Medium", "High", "Very High"),
+                              include.lowest = TRUE))
+
+# Use a layout that gives more space to dense areas
+layout <- create_layout(tg, layout = "stress", bbox = 50)
+
+# Rotate
+temp <- layout$x
+layout$x <- layout$y
+layout$y <- temp
+
+ggraph(layout) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_text(aes(label = Label_all), size = 1.8, repel = TRUE, 
+                 max.overlaps = 20, segment.alpha = 0.3) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network.pdf", width = 8, height = 10, units = "in", dpi = 300)
+```
+
+
+```{r}
+# Filter for first image: networks 1 and 2_to_9
+tg1 <- as_tbl_graph(g) %>%
+  mutate(degree = centrality_degree()) %>%
+  filter(degree > 0) %>%
+  mutate(degree_bucket = cut(degree, 
+                              breaks = 5, 
+                              labels = c("Very Low", "Low", "Medium", "High", "Very High"),
+                              include.lowest = TRUE)) %>%
+  filter(Network %in% c("1", "2_to_9"))
+
+layout1 <- create_layout(tg1, layout = "stress", bbox = 50)
+temp <- layout1$x
+layout1$x <- layout1$y
+layout1$y <- temp
+
+ggraph(layout1) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_text(aes(label = Label_all), size = 1.8, repel = TRUE, 
+                 max.overlaps = 20, segment.alpha = 0.3) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_main.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+
+# Filter for second image: networks 120 and 642
+tg2 <- as_tbl_graph(g) %>%
+  mutate(degree = centrality_degree()) %>%
+  filter(degree > 0) %>%
+  mutate(degree_bucket = cut(degree, 
+                              breaks = 5, 
+                              labels = c("Very Low", "Low", "Medium", "High", "Very High"),
+                              include.lowest = TRUE)) %>%
+  filter(Network %in% c("120", "642"))
+
+layout2 <- create_layout(tg2, layout = "stress", bbox = 50)
+temp <- layout2$x
+layout2$x <- layout2$y
+layout2$y <- temp
+
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_text(aes(label = Label_all), size = 1.8, repel = TRUE, 
+                 max.overlaps = 20, segment.alpha = 0.3) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_secondary.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+```
+
+```{r}
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_text(aes(label = Label_all), 
+                 size = 2.5, 
+                 repel = TRUE, 
+                 max.overlaps = 50,
+                 box.padding = 0.5,
+                 point.padding = 0.3,
+                 force = 1,
+                 force_pull = 0.5,
+                 segment.linetype = "dotted",
+                 segment.color = "grey40",
+                 segment.size = 0.3,
+                 min.segment.length = 0,
+                 xlim = c(NA, NA),
+                 ylim = c(NA, NA)) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  coord_cartesian(clip = "off") +
+  theme_void() +
+  theme(legend.position = "bottom",
+        plot.margin = margin(40, 40, 40, 40))
+
+ggsave("network_secondary.pdf", width = 8, height = 10, units = "in", dpi = 300)
+```
+
+```{r}
+
+# Clean version for manual labeling in Illustrator
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_secondary_clean.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+
+# Reference version with IDs on labeled nodes only
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_text(aes(label = ifelse(!is.na(Label_all), name, "")), 
+                 size = 2, color = "red") +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_secondary_reference.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+```
+
+```{r}
+# Reference version of main network with IDs
+ggraph(layout1) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_text(aes(label = name), size = 1.5, color = "red") +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_main_reference.pdf", width = 8, height = 10, units = "in", dpi = 300)
+```
+
+```{r}
+
+ggraph(layout1) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_main_clean.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+```
+
+```{r}
+# Check what's actually in the Network column
+table(nodes$Network)
+
+# Make sure we know which column is the node ID
+colnames(nodes)
+colnames(edges)
+```
+```{r}
+nodes_sec <- nodes %>% filter(Network %in% c("120", "642"))
+edges_sec <- edges %>% filter(Source %in% nodes_sec$ID & Target %in% nodes_sec$ID)
+
+g_sec <- graph_from_data_frame(edges_sec, directed = FALSE, vertices = nodes_sec)
+
+tg_sec <- as_tbl_graph(g_sec) %>%
+  mutate(degree = centrality_degree()) %>%
+  filter(degree > 0) %>%
+  mutate(degree_bucket = cut(degree, 
+                              breaks = 5, 
+                              labels = c("Very Low", "Low", "Medium", "High", "Very High"),
+                              include.lowest = TRUE))
+
+layout_sec <- create_layout(tg_sec, layout = "stress", bbox = 50)
+temp <- layout_sec$x
+layout_sec$x <- layout_sec$y
+layout_sec$y <- temp
+
+# Clean version
+ggraph(layout_sec) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_secondary_clean.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+```
+
+```{r}
+
+nodes_main <- nodes %>% filter(Network %in% c("1", "2_to_9"))
+edges_main <- edges %>% filter(Source %in% nodes_main$ID & Target %in% nodes_main$ID)
+
+g_main <- graph_from_data_frame(edges_main, directed = FALSE, vertices = nodes_main)
+
+tg_main <- as_tbl_graph(g_main) %>%
+  mutate(degree = centrality_degree()) %>%
+  filter(degree > 0) %>%
+  mutate(degree_bucket = cut(degree, 
+                              breaks = 5, 
+                              labels = c("Very Low", "Low", "Medium", "High", "Very High"),
+                              include.lowest = TRUE))
+
+layout_main <- create_layout(tg_main, layout = "stress", bbox = 50)
+temp <- layout_main$x
+layout_main$x <- layout_main$y
+layout_main$y <- temp
+
+# Clean version
+ggraph(layout_main) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_main_clean.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+```
+```{r}
+# Try with more bbox and a different layout approach
+layout_main <- create_layout(tg_main, layout = "fr", niter = 1000)
+temp <- layout_main$x
+layout_main$x <- layout_main$y
+layout_main$y <- temp
+
+ggraph(layout_main) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_main_clean.pdf", width = 8, height = 10, units = "in", dpi = 300)
+```
+
+```{r}
+# Rebuild the full graph that looked good originally
+g_full <- graph_from_data_frame(edges, directed = FALSE, vertices = nodes)
+
+tg_full <- as_tbl_graph(g_full) %>%
+  mutate(degree = centrality_degree()) %>%
+  filter(degree > 0) %>%
+  mutate(degree_bucket = cut(degree, 
+                              breaks = 5, 
+                              labels = c("Very Low", "Low", "Medium", "High", "Very High"),
+                              include.lowest = TRUE))
+
+layout_full <- create_layout(tg_full, layout = "stress")
+temp <- layout_full$x
+layout_full$x <- layout_full$y
+layout_full$y <- temp
+
+# Now use facet_nodes to split by Network onto separate pages
+library(ggforce)
+
+# Main networks
+ggraph(layout_full) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  facet_nodes(~Network, scales = "free") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_by_group.pdf", width = 16, height = 20, units = "in", dpi = 300)
+```
+```{r}
+# Save the full layout, then subset it for each group
+# This keeps the ORIGINAL node positions from the good layout
+
+# Network 1 and 2_to_9
+keep_main <- which(layout_full$Network %in% c("1", "2_to_9"))
+layout_main <- layout_full[keep_main, ]
+
+ggraph(layout_main) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_main_clean.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+# Network 120 and 642
+keep_sec <- which(layout_full$Network %in% c("120", "642"))
+layout_sec <- layout_full[keep_sec, ]
+
+ggraph(layout_sec) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10)) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_secondary_clean.pdf", width = 8, height = 10, units = "in", dpi = 300)
+```
+
+```{r}
+# Build full graph
+g <- graph_from_data_frame(edges, directed = FALSE, vertices = nodes)
+
+tg <- as_tbl_graph(g) %>%
+  mutate(degree = centrality_degree()) %>%
+  filter(degree > 0) %>%
+  mutate(degree_bucket = cut(degree, 
+                              breaks = 5, 
+                              labels = c("Very Low", "Low", "Medium", "High", "Very High"),
+                              include.lowest = TRUE))
+
+# Get degree range for consistent scales across all plots
+degree_range <- range(as_tibble(tg, what = "vertices")$degree)
+
+# Full layout
+layout_full <- create_layout(tg, layout = "stress")
+temp <- layout_full$x
+layout_full$x <- layout_full$y
+layout_full$y <- temp
+
+# Full network
+ggraph(layout_full) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree", drop = FALSE) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network_full.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+```
+
+
+```{r}
+
+# Build full graph with edges2
+g2 <- graph_from_data_frame(edges2, directed = FALSE, vertices = nodes)
+
+tg2 <- as_tbl_graph(g2) %>%
+  mutate(degree = centrality_degree()) %>%
+  filter(degree > 0) %>%
+  mutate(degree_bucket = cut(degree, 
+                              breaks = 5, 
+                              labels = c("Very Low", "Low", "Medium", "High", "Very High"),
+                              include.lowest = TRUE))
+
+degree_range2 <- range(as_tibble(tg2, what = "vertices")$degree)
+
+# Layout
+layout2 <- create_layout(tg2, layout = "stress")
+temp <- layout2$x
+layout2$x <- layout2$y
+layout2$y <- temp
+
+# Clean version
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range2) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree", drop = FALSE) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network2_clean.pdf", width = 8, height = 10, units = "in", dpi = 300)
+
+# Reference version with IDs only for labeled nodes
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.1, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket), 
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_text(aes(label = ifelse(!is.na(Label_all), name, "")), 
+                 size = 1.5, color = "red") +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range2) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree", drop = FALSE) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network2_reference.pdf", width = 16, height = 20, units = "in", dpi = 300)
+```
+
+```{r}
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  # Non-M nodes first
+  geom_node_point(aes(size = degree),
+                  data = function(x) filter(x, Node_Role != "M" | is.na(Node_Role)),
+                  shape = 21, fill = "steelblue", color = "grey30", stroke = 0.5) +
+  # M nodes on top as black squares
+  geom_node_point(aes(size = degree),
+                  data = function(x) filter(x, Node_Role == "M"),
+                  shape = 15, color = "black") +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range2) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network2_roles.pdf", width = 8, height = 10, units = "in", dpi = 300)
+```
+
+```{r}
+big_layout <- layout_with_fr(big_sub, niter = 2000)
+big_layout[,1] <- big_layout[,1] - mean(big_layout[,1])
+big_layout[,2] <- big_layout[,2] - mean(big_layout[,2])
+big_layout <- big_layout * 5
+
+big_bottom <- min(big_layout[,2])
+
+coords <- matrix(0, nrow = vcount(g2_igraph), ncol = 2)
+coords[big_nodes, ] <- big_layout
+
+x_cursor <- min(big_layout[,1])
+x_max <- max(big_layout[,1])
+y_cursor <- big_bottom - 10
+row_height <- 0
+
+for (comp_id in small_comp_ids) {
+  members <- which(comps$membership == comp_id)
+  
+  if (length(members) == 1) {
+    sub_layout <- matrix(c(0, 0), nrow = 1)
+    comp_width <- 1
+    comp_height <- 1
+  } else {
+    sub <- induced_subgraph(g2_igraph, members)
+    sub_layout <- layout_with_fr(sub)
+    sub_layout[,1] <- sub_layout[,1] - min(sub_layout[,1])
+    sub_layout[,2] <- sub_layout[,2] - max(sub_layout[,2])
+    # Keep small components small
+    sub_layout <- sub_layout * 1.5
+    comp_width <- diff(range(sub_layout[,1]))
+    comp_height <- diff(range(sub_layout[,2]))
+  }
+  
+  if (x_cursor + comp_width > x_max && x_cursor > min(big_layout[,1])) {
+    x_cursor <- min(big_layout[,1])
+    y_cursor <- y_cursor - row_height - 3
+    row_height <- 0
+  }
+  
+  coords[members, 1] <- sub_layout[,1] + x_cursor
+  coords[members, 2] <- sub_layout[,2] + y_cursor
+  
+  x_cursor <- x_cursor + comp_width + 3
+  row_height <- max(row_height, comp_height)
+}
+
+layout2 <- create_layout(tg2, layout = "manual",
+                          x = coords[,1],
+                          y = coords[,2])
+
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree),
+                  data = function(x) filter(x, Node_Role != "M" | is.na(Node_Role)),
+                  shape = 21, fill = "steelblue", color = "grey30", stroke = 0.5) +
+  geom_node_point(aes(size = degree),
+                  data = function(x) filter(x, Node_Role == "M"),
+                  shape = 15, color = "black") +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range2) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network2_roles_stacked.pdf", width = 14, height = 18, units = "in", dpi = 300)
+```
+
+```{r}
+# running this to chage the aesthetics of the above
+
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket),
+                  data = function(x) filter(x, Node_Role != "M" | is.na(Node_Role)),
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_point(aes(size = degree),
+                  data = function(x) filter(x, Node_Role == "M"),
+                  shape = 15, color = "black") +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range2) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree", drop = FALSE) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network2_roles_color.pdf", width = 14, height = 18, units = "in", dpi = 300)
+
+```
+```{r}
+
+big_layout1 <- layout_with_fr(big_sub1, niter = 2000)
+big_layout1[,1] <- big_layout1[,1] - mean(big_layout1[,1])
+big_layout1[,2] <- big_layout1[,2] - mean(big_layout1[,2])
+big_layout1 <- big_layout1 * 1.8
+
+big_bottom1 <- min(big_layout1[,2])
+
+coords1 <- matrix(0, nrow = vcount(g1_igraph), ncol = 2)
+coords1[big_nodes1, ] <- big_layout1
+
+x_cursor <- min(big_layout1[,1])
+x_max <- max(big_layout1[,1])
+y_cursor <- big_bottom1 - 6
+row_height <- 0
+
+for (comp_id in small_comp_ids1) {
+  members <- which(comps1$membership == comp_id)
+  
+  if (length(members) == 1) {
+    sub_layout <- matrix(c(0, 0), nrow = 1)
+    comp_width <- 2
+    comp_height <- 2
+  } else {
+    sub <- induced_subgraph(g1_igraph, members)
+    sub_layout <- layout_with_fr(sub, niter = 1000)
+    sub_layout[,1] <- sub_layout[,1] - min(sub_layout[,1])
+    sub_layout[,2] <- sub_layout[,2] - max(sub_layout[,2])
+    sub_layout <- sub_layout * 3.5
+    comp_width <- diff(range(sub_layout[,1]))
+    comp_height <- diff(range(sub_layout[,2]))
+  }
+  
+  if (x_cursor + comp_width > x_max && x_cursor > min(big_layout1[,1])) {
+    x_cursor <- min(big_layout1[,1])
+    y_cursor <- y_cursor - row_height - 4
+    row_height <- 0
+  }
+  
+  coords1[members, 1] <- sub_layout[,1] + x_cursor
+  coords1[members, 2] <- sub_layout[,2] + y_cursor
+  
+  x_cursor <- x_cursor + comp_width + 4
+  row_height <- max(row_height, comp_height)
+}
+
+layout1 <- create_layout(tg, layout = "manual",
+                          x = coords1[,1],
+                          y = coords1[,2])
+
+ggraph(layout1) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket),
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree", drop = FALSE) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network1_stacked.pdf", width = 10, height = 22, units = "in", dpi = 300)
+
+```
+
+
+
+
+```{r}
+# Check for duplicate edges
+sum(duplicated(edges[, c("Source", "Target")]))
+
+# Check for self-loops
+sum(edges$Source == edges$Target)
+
+# Check total edges vs unique edges
+nrow(edges)
+nrow(unique(edges[, c("Source", "Target")]))
+```
+```{r}
+
+big_layout1 <- layout_with_fr(big_sub1, niter = 2000)
+big_layout1[,1] <- big_layout1[,1] - mean(big_layout1[,1])
+big_layout1[,2] <- big_layout1[,2] - mean(big_layout1[,2])
+big_layout1 <- big_layout1 * 2
+
+big_bottom1 <- min(big_layout1[,2])
+
+coords1 <- matrix(0, nrow = vcount(g1_igraph), ncol = 2)
+coords1[big_nodes1, ] <- big_layout1
+
+x_cursor <- min(big_layout1[,1])
+x_max <- max(big_layout1[,1])
+y_cursor <- big_bottom1 - 6
+row_height <- 0
+
+for (comp_id in small_comp_ids1) {
+  members <- which(comps1$membership == comp_id)
+  
+  if (length(members) == 1) {
+    sub_layout <- matrix(c(0, 0), nrow = 1)
+    comp_width <- 2
+    comp_height <- 2
+  } else {
+    sub <- induced_subgraph(g1_igraph, members)
+    sub_layout <- layout_with_fr(sub, niter = 1000)
+    sub_layout[,1] <- sub_layout[,1] - min(sub_layout[,1])
+    sub_layout[,2] <- sub_layout[,2] - max(sub_layout[,2])
+    sub_layout <- sub_layout * 3
+    comp_width <- diff(range(sub_layout[,1]))
+    comp_height <- diff(range(sub_layout[,2]))
+  }
+  
+  if (x_cursor + comp_width > x_max && x_cursor > min(big_layout1[,1])) {
+    x_cursor <- min(big_layout1[,1])
+    y_cursor <- y_cursor - row_height - 4
+    row_height <- 0
+  }
+  
+  coords1[members, 1] <- sub_layout[,1] + x_cursor
+  coords1[members, 2] <- sub_layout[,2] + y_cursor
+  
+  x_cursor <- x_cursor + comp_width + 4
+  row_height <- max(row_height, comp_height)
+}
+
+layout1 <- create_layout(tg, layout = "manual",
+                          x = coords1[,1],
+                          y = coords1[,2])
+
+ggraph(layout1) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket),
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree", drop = FALSE) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network1_stacked.pdf", width = 12, height = 16, units = "in", dpi = 300)
+```
+```{r}
+highlight_ids <- c("512", "1463", "516", "426", "1113", "88", "980", "337", 
+                   "209", "1008", "1447", "111", "605", "518", "593")
+
+ggraph(layout2) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = degree_bucket),
+                  data = function(x) filter(x, Node_Role != "M" | is.na(Node_Role)),
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  geom_node_point(aes(size = degree),
+                  data = function(x) filter(x, Node_Role == "M"),
+                  shape = 15, color = "black") +
+  geom_node_text(aes(label = ifelse(name %in% highlight_ids, name, "")),
+                 size = 2, color = "red", fontface = "bold") +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range2) +
+  scale_fill_manual(values = c("Very Low" = "#fee5d9", 
+                                "Low" = "#fcae91", 
+                                "Medium" = "#fb6a4a", 
+                                "High" = "#de2d26", 
+                                "Very High" = "#a50f15"),
+                    name = "Degree", drop = FALSE) +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network2_roles_highlight.pdf", width = 14, height = 18, units = "in", dpi = 300)
+
+```
+
+```{r}
+# Fix the Race column in tg2
+tg2 <- tg2 %>%
+  mutate(Race = ifelse(Race == "non-Af", "Non-Af", Race))
+
+# Rebuild the layout with the same stacking approach
+g2_igraph <- as.igraph(tg2)
+comps <- components(g2_igraph)
+biggest <- which.max(comps$csize)
+
+big_nodes <- which(comps$membership == biggest)
+big_sub <- induced_subgraph(g2_igraph, big_nodes)
+big_layout <- layout_with_fr(big_sub, niter = 2000)
+big_layout[,1] <- big_layout[,1] - mean(big_layout[,1])
+big_layout[,2] <- big_layout[,2] - mean(big_layout[,2])
+big_layout <- big_layout * 5
+
+big_bottom <- min(big_layout[,2])
+
+small_comp_ids <- setdiff(1:comps$no, biggest)
+small_comp_ids <- small_comp_ids[order(comps$csize[small_comp_ids], decreasing = TRUE)]
+
+coords <- matrix(0, nrow = vcount(g2_igraph), ncol = 2)
+coords[big_nodes, ] <- big_layout
+
+x_cursor <- min(big_layout[,1])
+x_max <- max(big_layout[,1])
+y_cursor <- big_bottom - 10
+row_height <- 0
+
+for (comp_id in small_comp_ids) {
+  members <- which(comps$membership == comp_id)
+  
+  if (length(members) == 1) {
+    sub_layout <- matrix(c(0, 0), nrow = 1)
+    comp_width <- 1
+    comp_height <- 1
+  } else {
+    sub <- induced_subgraph(g2_igraph, members)
+    sub_layout <- layout_with_fr(sub)
+    sub_layout[,1] <- sub_layout[,1] - min(sub_layout[,1])
+    sub_layout[,2] <- sub_layout[,2] - max(sub_layout[,2])
+    sub_layout <- sub_layout * 1.5
+    comp_width <- diff(range(sub_layout[,1]))
+    comp_height <- diff(range(sub_layout[,2]))
+  }
+  
+  if (x_cursor + comp_width > x_max && x_cursor > min(big_layout[,1])) {
+    x_cursor <- min(big_layout[,1])
+    y_cursor <- y_cursor - row_height - 3
+    row_height <- 0
+  }
+  
+  coords[members, 1] <- sub_layout[,1] + x_cursor
+  coords[members, 2] <- sub_layout[,2] + y_cursor
+  
+  x_cursor <- x_cursor + comp_width + 3
+  row_height <- max(row_height, comp_height)
+}
+
+layout2_race <- create_layout(tg2, layout = "manual",
+                               x = coords[,1],
+                               y = coords[,2])
+
+ggraph(layout2_race) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = Race),
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range2) +
+  scale_fill_manual(values = c("Asian" = "#d9d9d9",
+                                "creole" = "#bdbdbd",
+                                "Non-Af" = "#969696",
+                                "Unk" = "#f0f0f0",
+                                "unkBlack" = "#737373",
+                                "WA" = "#e31a1c",
+                                "WCA" = "#525252"),
+                    name = "Race") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network2_race.pdf", width = 14, height = 18, units = "in", dpi = 300)
+```
+
+```{r}
+# Fix Race in tg as well
+tg <- tg %>%
+  mutate(Race = ifelse(Race == "non-Af", "Non-Af", Race))
+
+# Rebuild layout with stacking
+g1_igraph <- as.igraph(tg)
+comps1 <- components(g1_igraph)
+biggest1 <- which.max(comps1$csize)
+
+big_nodes1 <- which(comps1$membership == biggest1)
+big_sub1 <- induced_subgraph(g1_igraph, big_nodes1)
+big_layout1 <- layout_with_fr(big_sub1, niter = 2000)
+big_layout1[,1] <- big_layout1[,1] - mean(big_layout1[,1])
+big_layout1[,2] <- big_layout1[,2] - mean(big_layout1[,2])
+big_layout1 <- big_layout1 * 2
+
+big_bottom1 <- min(big_layout1[,2])
+
+small_comp_ids1 <- setdiff(1:comps1$no, biggest1)
+small_comp_ids1 <- small_comp_ids1[order(comps1$csize[small_comp_ids1], decreasing = TRUE)]
+
+coords1 <- matrix(0, nrow = vcount(g1_igraph), ncol = 2)
+coords1[big_nodes1, ] <- big_layout1
+
+x_cursor <- min(big_layout1[,1])
+x_max <- max(big_layout1[,1])
+y_cursor <- big_bottom1 - 6
+row_height <- 0
+
+for (comp_id in small_comp_ids1) {
+  members <- which(comps1$membership == comp_id)
+  
+  if (length(members) == 1) {
+    sub_layout <- matrix(c(0, 0), nrow = 1)
+    comp_width <- 2
+    comp_height <- 2
+  } else {
+    sub <- induced_subgraph(g1_igraph, members)
+    sub_layout <- layout_with_fr(sub, niter = 1000)
+    sub_layout[,1] <- sub_layout[,1] - min(sub_layout[,1])
+    sub_layout[,2] <- sub_layout[,2] - max(sub_layout[,2])
+    sub_layout <- sub_layout * 3
+    comp_width <- diff(range(sub_layout[,1]))
+    comp_height <- diff(range(sub_layout[,2]))
+  }
+  
+  if (x_cursor + comp_width > x_max && x_cursor > min(big_layout1[,1])) {
+    x_cursor <- min(big_layout1[,1])
+    y_cursor <- y_cursor - row_height - 4
+    row_height <- 0
+  }
+  
+  coords1[members, 1] <- sub_layout[,1] + x_cursor
+  coords1[members, 2] <- sub_layout[,2] + y_cursor
+  
+  x_cursor <- x_cursor + comp_width + 4
+  row_height <- max(row_height, comp_height)
+}
+
+layout1_race <- create_layout(tg, layout = "manual",
+                               x = coords1[,1],
+                               y = coords1[,2])
+
+ggraph(layout1_race) +
+  geom_edge_link(alpha = 0.15, color = "black") +
+  geom_node_point(aes(size = degree, fill = Race),
+                  shape = 21, color = "grey30", stroke = 0.5) +
+  scale_size_continuous(range = c(1.5, 10), limits = degree_range) +
+  scale_fill_manual(values = c("Asian" = "#d9d9d9",
+                                "creole" = "#bdbdbd",
+                                "Non-Af" = "#969696",
+                                "Unk" = "#f0f0f0",
+                                "unkBlack" = "#737373",
+                                "WA" = "#e31a1c",
+                                "WCA" = "#525252"),
+                    name = "Race") +
+  theme_void() +
+  theme(legend.position = "bottom")
+
+ggsave("network1_race.pdf", width = 12, height = 16, units = "in", dpi = 300)
+
+```
+
+
+```{r}
+
+# 1. Assortativity coefficient
+# Ranges from -1 to 1. Positive = nodes connect to same type more than random
+assortativity_nominal(g2_igraph, as.factor(V(g2_igraph)$Race))
+
+# 2. Just for WA specifically - are WA nodes more connected to each other than expected?
+# Create binary WA variable
+V(g2_igraph)$is_WA <- ifelse(V(g2_igraph)$Race == "WA", 1, 0)
+assortativity(g2_igraph, V(g2_igraph)$is_WA)
+
+# 3. Permutation test - is the clustering statistically significant?
+observed <- assortativity_nominal(g2_igraph, as.factor(V(g2_igraph)$Race))
+
+n_perms <- 1000
+perm_values <- numeric(n_perms)
+race_vector <- V(g2_igraph)$Race
+
+for (i in 1:n_perms) {
+  shuffled <- sample(race_vector)
+  perm_values[i] <- assortativity_nominal(g2_igraph, as.factor(shuffled))
+}
+
+p_value <- mean(perm_values >= observed)
+
+cat("Observed assortativity:", observed, "\n")
+cat("Mean random assortativity:", mean(perm_values), "\n")
+cat("P-value:", p_value, "\n")
+```
+
+```{r}
+# E-I Index: ranges from -1 (all internal) to +1 (all external)
+# For WA nodes specifically
+wa_nodes <- which(V(g2_igraph)$Race == "WA")
+wa_edges <- E(g2_igraph)[.inc(wa_nodes)]
+endpoints <- ends(g2_igraph, wa_edges)
+internal <- sum(endpoints[,1] %in% wa_nodes & endpoints[,2] %in% wa_nodes)
+external <- length(wa_edges) - internal
+
+ei_index <- (external - internal) / (external + internal)
+cat("E-I Index for WA:", ei_index, "\n")
+cat("Internal edges:", internal, "\n")
+cat("External edges:", external, "\n")
+```
+
+```{r}
+# How many WA nodes and what % of total
+#. Seems to be getting stuff wrong
+wa_count <- sum(V(g2_igraph)$Race == "WA")
+total_count <- vcount(g2_igraph)
+cat("WA nodes:", wa_count, "out of", total_count, 
+    "(", round(wa_count/total_count * 100, 1), "%)\n")
+
+# Expected vs observed internal edges
+# If random, probability of both endpoints being WA
+expected_prob <- (wa_count/total_count)^2
+total_edges <- ecount(g2_igraph)
+cat("Expected internal WA edges if random:", round(expected_prob * total_edges), "\n")
+cat("Observed internal WA edges:", internal, "\n")
+
+```
+
+```{r}
+# More reliable count
+endpoints <- ends(g2_igraph, E(g2_igraph))
+wa_names <- V(g2_igraph)$name[V(g2_igraph)$Race == "WA"]
+
+wa_internal <- sum(endpoints[,1] %in% wa_names & endpoints[,2] %in% wa_names)
+cat("WA-WA edges:", wa_internal, "\n")
+
+# Also check from the raw edge data
+wa_ids <- nodes$ID[nodes$Race == "WA"]
+wa_edges_raw <- sum(edges2$Source %in% wa_ids & edges2$Target %in% wa_ids)
+cat("WA-WA edges from raw data:", wa_edges_raw, "\n")
+```
+
+
+```{r}
+# Corrected analysis for all groups
+endpoints <- ends(g2_igraph, E(g2_igraph))
+races <- unique(V(g2_igraph)$Race)
+total_nodes <- vcount(g2_igraph)
+total_edges <- ecount(g2_igraph)
+
+for (r in races) {
+  r_names <- V(g2_igraph)$name[V(g2_igraph)$Race == r]
+  n <- length(r_names)
+  internal <- sum(endpoints[,1] %in% r_names & endpoints[,2] %in% r_names)
+  expected <- round((n/total_nodes)^2 * total_edges)
+  ratio <- round(internal / max(expected, 1), 2)
+  cat(r, "- Nodes:", n, "(", round(n/total_nodes*100,1), "%) | Internal:", 
+      internal, "| Expected:", expected, "| Ratio:", ratio, "\n")
+}
+```
+
+```{r}
+
+# Run on first network, exclude blanks
+endpoints1 <- ends(g1_igraph, E(g1_igraph))
+races1 <- unique(V(g1_igraph)$Race)
+total_nodes1 <- sum(V(g1_igraph)$Race != "" & !is.na(V(g1_igraph)$Race))
+total_edges1 <- ecount(g1_igraph)
+
+for (r in races1) {
+  if (r == "" | is.na(r)) next
+  r_names <- V(g1_igraph)$name[V(g1_igraph)$Race == r]
+  n <- length(r_names)
+  internal <- sum(endpoints1[,1] %in% r_names & endpoints1[,2] %in% r_names)
+  expected <- round((n/total_nodes1)^2 * total_edges1)
+  ratio <- round(internal / max(expected, 1), 2)
+  cat(r, "- Nodes:", n, "(", round(n/total_nodes1*100,1), "%) | Internal:", 
+      internal, "| Expected:", expected, "| Ratio:", ratio, "\n")
+}
+
+```
+
+```{r}
+
+cat("Network 1 edges:", ecount(g1_igraph), "\n")
+cat("Network 2 edges:", ecount(g2_igraph), "\n")
+```
+
+
+```{r}
+# Fix Race in g1 too
+V(g1_igraph)$Race <- ifelse(V(g1_igraph)$Race == "non-Af", "Non-Af", V(g1_igraph)$Race)
+
+# Exclude blanks for assortativity
+g1_no_blank <- induced_subgraph(g1_igraph, V(g1_igraph)$Race != "" & !is.na(V(g1_igraph)$Race))
+
+observed1 <- assortativity_nominal(g1_no_blank, as.factor(V(g1_no_blank)$Race))
+
+n_perms <- 1000
+perm_values1 <- numeric(n_perms)
+race_vector1 <- V(g1_no_blank)$Race
+
+for (i in 1:n_perms) {
+  shuffled <- sample(race_vector1)
+  perm_values1[i] <- assortativity_nominal(g1_no_blank, as.factor(shuffled))
+}
+
+p_value1 <- mean(perm_values1 >= observed1)
+
+cat("Observed assortativity:", observed1, "\n")
+cat("Mean random assortativity:", mean(perm_values1), "\n")
+cat("P-value:", p_value1, "\n")
+```
+
+```{r}
+# Network 2 without M nodes
+g2_no_masters <- induced_subgraph(g2_igraph, 
+                                   V(g2_igraph)$Node_Role != "M" & 
+                                   V(g2_igraph)$Race != "" & 
+                                   !is.na(V(g2_igraph)$Race))
+
+observed_no_m <- assortativity_nominal(g2_no_masters, as.factor(V(g2_no_masters)$Race))
+cat("Assortativity without masters:", observed_no_m, "\n")
+```
+
+
+```{r}
+# Check if blanks are in the graph used for the 0.18 calculation
+sum(V(g2_igraph)$Race == "" | is.na(V(g2_igraph)$Race))
+
+# Network 2 excluding blanks but KEEPING M nodes' structural connections
+g2_no_blank <- induced_subgraph(g2_igraph, 
+                                 V(g2_igraph)$Race != "" & !is.na(V(g2_igraph)$Race))
+
+assortativity_nominal(g2_no_blank, as.factor(V(g2_no_blank)$Race))
+```
+
+```{r}
+# Compare racial composition: largest component in network 1 vs network 2
+# Network 1 largest component
+big1 <- which(comps1$membership == biggest1)
+big1_races <- table(V(g1_igraph)$Race[big1])
+cat("Network 1 largest component:\n")
+print(round(prop.table(big1_races) * 100, 1))
+
+# Network 2 largest component  
+big2 <- which(comps$membership == biggest)
+big2_races <- table(V(g2_igraph)$Race[big2])
+cat("\nNetwork 2 largest component:\n")
+print(round(prop.table(big2_races) * 100, 1))
+```
+
+
+```{r}
+# All participant nodes with connections
+nodes_export <- nodes %>%
+  select(ID, Name, Node_Role, Network, Race, Label_all)
+
+# Marriage-only edges (from edges df)
+edges_marriage <- edges
+
+# All edges including households (from edges2 df)
+# Household-only edges = edges in edges2 that aren't in edges
+edges_all <- edges2
+edges_household <- anti_join(edges2, edges, by = c("Source", "Target"))
+
+cat("Total nodes:", nrow(nodes), "\n")
+cat("Participant nodes:", sum(nodes$Node_Role != "M" | is.na(nodes$Node_Role)), "\n")
+cat("M nodes:", sum(nodes$Node_Role == "M", na.rm = TRUE), "\n")
+cat("Marriage edges:", nrow(edges_marriage), "\n")
+cat("Household-only edges:", nrow(edges_household), "\n")
+cat("Total edges:", nrow(edges_all), "\n")
+
+write.csv(nodes_export, "nodes_animation.csv", row.names = FALSE)
+write.csv(edges_marriage, "edges_marriage.csv", row.names = FALSE)
+write.csv(edges_household, "edges_household.csv", row.names = FALSE)
+```
+
+```{r}
+write.csv(nodes_export, "nodes_animation.csv", row.names = FALSE)
+write.csv(edges_marriage, "edges_marriage.csv", row.names = FALSE)
+write.csv(edges_household, "edges_household.csv", row.names = FALSE)
+
+
+```
