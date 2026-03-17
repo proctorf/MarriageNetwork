@@ -111,9 +111,12 @@
 </div>
 
 <div id="legend">
-  <div class="lr"><span class="lc" style="background:transparent;border:2px solid #2b8cbe;border-radius:50%;width:14px;height:14px;display:inline-block;"></span> Marriage edge (curved)</div>
+  <div class="lr"><svg width="20" height="12" style="display:inline-block;vertical-align:middle;margin-right:8px;flex-shrink:0;"><path d="M2,10 Q10,2 18,10" fill="none" stroke="#2b8cbe" stroke-width="2"/></svg> Marriage edge (curved)</div>
   <div class="lr"><span class="ls" style="background:#d4a017;width:14px;height:3px;display:inline-block;border-radius:1px;"></span> Household edge (straight)</div>
-  <div class="lr"><span class="ls" style="background:#1a1a2e; border:1px solid #555; border-radius:50%"></span> Participant (S/F)</div>
+  <div class="lr"><span class="lc" style="background:#f16913;"></span> Network 1</div>
+  <div class="lr"><span class="lc" style="background:#41ab5d;"></span> Networks 2–9</div>
+  <div class="lr"><span class="lc" style="background:#2171b5;"></span> Network 120</div>
+  <div class="lr"><span class="lc" style="background:#d01c8b;"></span> Network 642</div>
   <div class="lr"><span class="ls" style="background:#e8e4df"></span> Enslaver household (M)</div>
 </div>
 
@@ -178,11 +181,12 @@ const H_EDGES = [{"s":"10302","t":"391"},{"s":"10497","t":"769"},{"s":"10330","t
   scalePos();
   window.addEventListener('resize', () => { scalePos(); draw(); });
 
-  // Race colors
-  const raceColor = {
-    'WA': '#de2d26', 'WCA': '#4a90a4', 'creole': '#8c6bb1',
-    'Non-Af': '#e6ab02', 'Asian': '#66c2a5', 'unkBlack': '#7a7a7a',
-    'Unk': '#555555', '': '#e8e4df'
+  // Network colors
+  const networkColor = {
+    '1':      '#f16913', // vivid orange
+    '2_to_9': '#41ab5d', // strong green
+    '120':    '#2171b5', // strong blue
+    '642':    '#d01c8b', // magenta
   };
 
   // Phase
@@ -318,7 +322,7 @@ const H_EDGES = [{"s":"10302","t":"391"},{"s":"10497","t":"769"},{"s":"10330","t
       const deg = lerp(n.deg1, n.deg2, phase);
       const maxDeg = 33;
       const intensity = Math.min(1, deg / maxDeg);
-      const baseColor = raceColor[n.race] || '#4a90a4';
+      const baseColor = networkColor[n.network] || '#4a90a4';
       ctx.globalAlpha = 0.3 + intensity * 0.7;
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
