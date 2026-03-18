@@ -179,7 +179,103 @@ const H_EDGES = [{"s":"10302","t":"391"},{"s":"10497","t":"769"},{"s":"10330","t
     });
   }
   scalePos();
-  window.addEventListener('resize', () => { scalePos(); draw(); });
+
+  // Separate disconnected components and gently resolve per-node overlaps
+  // in the marriage-only layout (sx1/sy1), leaving full-network layout untouched.
+  function resolveCollisions1() {
+    const visible = NODES.filter(n => n.sx1 > 0 && n.deg1 > 0);
+    const idToNode = {};
+    visible.forEach(n => { idToNode[n.id] = n; });
+
+    // Build adjacency from marriage edges for visible nodes only
+    const adj = {};
+    visible.forEach(n => { adj[n.id] = []; });
+    M_EDGES.forEach(e => {
+      if (idToNode[e.s] && idToNode[e.t]) {
+        adj[e.s].push(e.t);
+        adj[e.t].push(e.s);
+      }
+    });
+
+    // BFS to find connected components
+    const visited = new Set();
+    const components = [];
+    visible.forEach(n => {
+      if (visited.has(n.id)) return;
+      const comp = [];
+      const queue = [n.id];
+      visited.add(n.id);
+      while (queue.length) {
+        const cur = queue.shift();
+        comp.push(idToNode[cur]);
+        (adj[cur] || []).forEach(nb => {
+          if (!visited.has(nb)) { visited.add(nb); queue.push(nb); }
+        });
+      }
+      components.push(comp);
+    });
+
+    // Push component centroids apart — anchor the largest component in place
+    const centroids = components.map(comp => {
+      const cx = comp.reduce((s, n) => s + n.sx1, 0) / comp.length;
+      const cy = comp.reduce((s, n) => s + n.sy1, 0) / comp.length;
+      return { cx, cy };
+    });
+
+    // Find largest component index — it stays fixed
+    const largestIdx = components.reduce((best, c, i) => c.length > components[best].length ? i : best, 0);
+
+    const compStrength = 0.12;
+    for (let iter = 0; iter < 60; iter++) {
+      for (let i = 0; i < components.length; i++) {
+        for (let j = i + 1; j < components.length; j++) {
+          const ci = centroids[i], cj = centroids[j];
+          const ri = Math.max(...components[i].map(n => Math.hypot(n.sx1 - ci.cx, n.sy1 - ci.cy))) + 12;
+          const rj = Math.max(...components[j].map(n => Math.hypot(n.sx1 - cj.cx, n.sy1 - cj.cy))) + 12;
+          const minDist = ri + rj;
+          const dx = cj.cx - ci.cx, dy = cj.cy - ci.cy;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
+          if (dist < minDist) {
+            const push = (minDist - dist) * compStrength;
+            const nx = dx / dist, ny = dy / dist;
+            // Never move the largest component
+            if (i !== largestIdx) {
+              components[i].forEach(n => { n.sx1 -= nx * push; n.sy1 -= ny * push; });
+              centroids[i].cx -= nx * push; centroids[i].cy -= ny * push;
+            }
+            if (j !== largestIdx) {
+              components[j].forEach(n => { n.sx1 += nx * push; n.sy1 += ny * push; });
+              centroids[j].cx += nx * push; centroids[j].cy += ny * push;
+            }
+          }
+        }
+      }
+    }
+
+    // Gentle per-node nudge within each component to clear any remaining overlaps
+    const nodeStrength = 0.15;
+    for (let iter = 0; iter < 20; iter++) {
+      for (let i = 0; i < visible.length; i++) {
+        for (let j = i + 1; j < visible.length; j++) {
+          const a = visible[i], b = visible[j];
+          const ra = Math.max(1.5, Math.min(10, 1.5 + a.deg1 * 0.6));
+          const rb = Math.max(1.5, Math.min(10, 1.5 + b.deg1 * 0.6));
+          const minDist = ra + rb;
+          const dx = b.sx1 - a.sx1, dy = b.sy1 - a.sy1;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
+          if (dist < minDist) {
+            const push = (minDist - dist) * nodeStrength;
+            const nx = dx / dist, ny = dy / dist;
+            a.sx1 -= nx * push; a.sy1 -= ny * push;
+            b.sx1 += nx * push; b.sy1 += ny * push;
+          }
+        }
+      }
+    }
+  }
+  resolveCollisions1();
+
+  window.addEventListener('resize', () => { scalePos(); resolveCollisions1(); draw(); });
 
   // Network colors
   const networkColor = {
@@ -188,6 +284,9 @@ const H_EDGES = [{"s":"10302","t":"391"},{"s":"10497","t":"769"},{"s":"10330","t
     '120':    '#2171b5', // strong blue
     '642':    '#d01c8b', // magenta
   };
+
+  // Hovered node
+  let hoveredNode = null;
 
   // Phase
   let phase = 0; // 0 = marriage only, 1 = full
@@ -304,12 +403,18 @@ const H_EDGES = [{"s":"10302","t":"391"},{"s":"10497","t":"769"},{"s":"10330","t
       const r = getNodeRadius(n);
       const alpha = Math.min(1, (phase - 0.05) / 0.3);
       if (alpha <= 0) return;
+      const isHovered = n === hoveredNode;
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = '#e8e4df';
+      if (isHovered) {
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 14;
+      }
+      ctx.fillStyle = isHovered ? '#ffffff' : '#e8e4df';
       ctx.fillRect(pos.x - r, pos.y - r, r * 2, r * 2);
-      ctx.strokeStyle = '#0a0a0f';
-      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = isHovered ? '#ffffff' : '#0a0a0f';
+      ctx.lineWidth = isHovered ? 1.5 : 0.5;
       ctx.strokeRect(pos.x - r, pos.y - r, r * 2, r * 2);
+      ctx.shadowBlur = 0;
       ctx.globalAlpha = 1;
     });
 
@@ -323,14 +428,20 @@ const H_EDGES = [{"s":"10302","t":"391"},{"s":"10497","t":"769"},{"s":"10330","t
       const maxDeg = 33;
       const intensity = Math.min(1, deg / maxDeg);
       const baseColor = networkColor[n.network] || '#4a90a4';
-      ctx.globalAlpha = 0.3 + intensity * 0.7;
+      const isHovered = n === hoveredNode;
+      ctx.globalAlpha = isHovered ? 1 : 0.3 + intensity * 0.7;
+      if (isHovered) {
+        ctx.shadowColor = baseColor;
+        ctx.shadowBlur = 18;
+      }
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+      ctx.arc(pos.x, pos.y, isHovered ? r * 1.5 : r, 0, Math.PI * 2);
       ctx.fillStyle = baseColor;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = isHovered ? 1.5 / vz : 0.5;
       ctx.stroke();
+      ctx.shadowBlur = 0;
       ctx.globalAlpha = 1;
     });
 
@@ -427,6 +538,7 @@ const H_EDGES = [{"s":"10302","t":"391"},{"s":"10497","t":"769"},{"s":"10330","t
       const r = getNodeRadius(n);
       if (d < Math.max(r + 4 / vz, hitDist)) { hit = n; hitDist = d; }
     });
+    if (hit !== hoveredNode) { hoveredNode = hit; draw(); }
     if (hit) {
       const pos = getNodePos(hit);
       const sx = pos.x * vz + vx, sy = pos.y * vz + vy;
